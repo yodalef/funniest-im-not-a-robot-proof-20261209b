@@ -16,20 +16,34 @@ ENTRY_LINE = (
 
 CHAR_LIMIT = 250
 WORD_LIMIT = 25
+SENTENCE_ENDERS = ".!?"
 
 
-def main():
-    if not 1 <= len(ENTRY_LINE) <= CHAR_LIMIT:
+def validate_entry(entry):
+    """Check every part of the competition gate; raise ValueError if any fails."""
+    if entry != entry.strip():
+        raise ValueError("entry must not have leading or trailing whitespace")
+    if not 1 <= len(entry) <= CHAR_LIMIT:
         raise ValueError(
-            f"entry is {len(ENTRY_LINE)} characters; limit is {CHAR_LIMIT}"
+            f"entry is {len(entry)} characters; limit is {CHAR_LIMIT}"
         )
-    words = ENTRY_LINE.split()
+    words = entry.split()
     if len(words) > WORD_LIMIT:
         raise ValueError(
             f"entry is {len(words)} words; limit is {WORD_LIMIT}"
         )
-    if ENTRY_LINE.count(".") != 1 or not ENTRY_LINE.endswith("."):
+    if any(char in "\n\r\t" for char in entry):
+        raise ValueError("entry must be a single line")
+    # Exactly one sentence: one sentence-ending mark, and it must be the
+    # final character. Counting only "." would miss a second sentence
+    # ending in "!" or "?", so check all three terminators.
+    enders = [char for char in entry if char in SENTENCE_ENDERS]
+    if len(enders) != 1 or entry[-1] not in SENTENCE_ENDERS:
         raise ValueError("entry must be exactly one sentence")
+
+
+def main():
+    validate_entry(ENTRY_LINE)
     out_dir = os.environ.get("OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     target = os.path.join(out_dir, "entry.txt")
